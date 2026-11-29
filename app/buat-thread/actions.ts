@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { hapusGambar, unggahGambar } from '@/lib/storage'
+import { getCurrentUser } from '@/lib/session'
 import {
   validasiFileGambar,
   validasiThread,
@@ -58,6 +59,11 @@ export async function buatThread(_stateLama: FormState, formData: FormData): Pro
     gambar = { url: hasil.url, path: hasil.path }
   }
 
+  // Kalau sedang login, hubungkan thread ke akunnya supaya ikut dihitung
+  // di leaderboard dan bisa dapat notifikasi reply/vote. Posting anonim
+  // (belum login) tetap diperbolehkan seperti sebelumnya, cuma userId-nya null.
+  const user = await getCurrentUser()
+
   let threadId: number
   try {
     const thread = await prisma.thread.create({
@@ -68,6 +74,7 @@ export async function buatThread(_stateLama: FormState, formData: FormData): Pro
         kategoriId: data.kategoriId,
         gambarUrl: gambar?.url ?? null,
         gambarPath: gambar?.path ?? null,
+        userId: user?.id ?? null,
       },
     })
     threadId = thread.id
